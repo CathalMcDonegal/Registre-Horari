@@ -38,13 +38,46 @@
   function installCalc(){
     if(window.__fixedCalcInstalled)return;
     window.calc=function(){
-      const st=appState()||{},records=st.registres||{};let worked=0,accExtra=0,vac=0,pers=0,blue=0,gnp=0,gnit=0,extra=0,accUsed=0;
-      for(const r of Object.values(records)){
+      const st=appState()||{},records=st.registres||{};
+      let worked=0,accExtra=0,vac=0,pers=0,blue=0,gnp=0,gnit=0,extra=0,accUsed=0;
+      const EFFECTIVE_DATE='2026-12-01';
+      function weightedOvertime(dateKey,startStr,baseHours,totalHours){
+        const overMinutes=Math.max(0,Math.round((totalHours-baseHours)*60));
+        if(!overMinutes)return 0;
+        const startDate=new Date(dateKey+'T00:00:00');
+        const startMin=minutes(startStr);
+        if(Number.isNaN(startDate.getTime())||startMin===null)return overMinutes/60*1.25;
+        const overtimeStart=new Date(startDate);
+        overtimeStart.setMinutes(startMin+Math.round(baseHours*60));
+        let weighted=0;
+        for(let i=0;i<overMinutes;i++){
+          const point=new Date(overtimeStart.getTime()+i*60000);
+          const dayKey=point.getFullYear()+'-'+String(point.getMonth()+1).padStart(2,'0')+'-'+String(point.getDate()).padStart(2,'0');
+          const minuteOfDay=point.getHours()*60+point.getMinutes();
+          const night=minuteOfDay>=22*60||minuteOfDay<6*60;
+          const day=new Date(point.getFullYear(),point.getMonth(),point.getDate());
+          const weekend=day.getDay()===0||day.getDay()===6;
+          const holiday=!!(st.festius&&st.festius[dayKey]);
+          weighted+=night?1.50:((weekend||holiday)?1.75:1.25);
+        }
+        return weighted/60;
+      }
+      for(const [dateKey,r] of Object.entries(records)){
         if(!r?.tipus)continue;
         if(r.tipus==='treball'){
-          const s=FIXED[r.torn]||((typeof window.getShift==='function')?window.getShift(r.torn):null),hrRaw=elapsed(r.entrada,r.sortida),hr=hrRaw!==null?hrRaw:Number(r.hores)||Number(s?.hores)||0,base=Number(s?.hores)||0;
-          if(r.torn==='festa')worked-=hr;else{worked+=hr;accExtra+=Math.max(0,hr-base)}
-          if(s&&typeof window.isNightShift==='function'&&window.isNightShift(s)&&typeof window.nightHoursForRecord==='function')gnit+=window.nightHoursForRecord(r,s)
+          const s=FIXED[r.torn]||((typeof window.getShift==='function')?window.getShift(r.torn):null);
+          const hrRaw=elapsed(r.entrada,r.sortida);
+          const hr=hrRaw!==null?hrRaw:Number(r.hores)||Number(s?.hores)||0;
+          const base=Number(s?.hores)||0;
+          if(r.torn==='festa')worked-=hr;
+          else if(dateKey>=EFFECTIVE_DATE){
+            worked+=base;
+            accExtra+=weightedOvertime(dateKey,r.entrada||s?.inici||'00:00',base,hr);
+          }else{
+            worked+=hr;
+            accExtra+=Math.max(0,hr-base);
+          }
+          if(s&&typeof window.isNightShift==='function'&&window.isNightShift(s)&&typeof window.nightHoursForRecord==='function')gnit+=window.nightHoursForRecord(r,s);
         }else if(r.tipus==='vacances')vac+=Number(r.horesConcepte)||0;
         else if(r.tipus==='dies_blaus'){const h=Number(r.horesConcepte)||0;blue+=h;worked+=h}
         else if(r.tipus==='assumptes'){const h=Number(r.horesConcepte)||0;pers+=h;worked+=h}
