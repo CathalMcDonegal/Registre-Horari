@@ -74,8 +74,9 @@
             worked+=base;
             accExtra+=weightedOvertime(dateKey,r.entrada||s?.inici||'00:00',base,hr);
           }else{
-            worked+=hr;
-            accExtra+=Math.max(0,hr-base);
+            const legacyHours=(r.torn==='mati'&&hr<=7.5)?8:hr;
+            worked+=legacyHours;
+            accExtra+=Math.max(0,legacyHours-base);
           }
           if(s&&typeof window.isNightShift==='function'&&window.isNightShift(s)&&typeof window.nightHoursForRecord==='function')gnit+=window.nightHoursForRecord(r,s);
         }else if(r.tipus==='vacances')vac+=Number(r.horesConcepte)||0;
