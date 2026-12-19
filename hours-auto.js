@@ -71,7 +71,7 @@
           const base=Number(s?.hores)||0;
           if(r.torn==='festa')worked-=hr;
           else if(dateKey>=EFFECTIVE_DATE){
-            worked+=base;
+            worked+=hr;
             accExtra+=weightedOvertime(dateKey,r.entrada||s?.inici||'00:00',base,hr,!!(s&&typeof window.isNightShift==='function'&&window.isNightShift(s)));
           }else{
             const legacyHours=(r.torn==='mati'&&hr<=7.5)?8:hr;
