@@ -41,7 +41,7 @@
       const st=appState()||{},records=st.registres||{};
       let worked=0,accExtra=0,vac=0,pers=0,blue=0,gnp=0,gnit=0,extra=0,accUsed=0;
       const EFFECTIVE_DATE='2026-12-01';
-      function weightedOvertime(dateKey,startStr,baseHours,totalHours){
+      function weightedOvertime(dateKey,startStr,baseHours,totalHours,nightShift){
         const overMinutes=Math.max(0,Math.round((totalHours-baseHours)*60));
         if(!overMinutes)return 0;
         const startDate=new Date(dateKey+'T00:00:00');
@@ -54,7 +54,7 @@
           const point=new Date(overtimeStart.getTime()+i*60000);
           const dayKey=point.getFullYear()+'-'+String(point.getMonth()+1).padStart(2,'0')+'-'+String(point.getDate()).padStart(2,'0');
           const minuteOfDay=point.getHours()*60+point.getMinutes();
-          const night=minuteOfDay>=22*60||minuteOfDay<6*60;
+          const night=!!nightShift||minuteOfDay>=22*60||minuteOfDay<6*60;
           const day=new Date(point.getFullYear(),point.getMonth(),point.getDate());
           const weekend=day.getDay()===0||day.getDay()===6;
           const holiday=!!(st.festius&&st.festius[dayKey]);
@@ -72,7 +72,7 @@
           if(r.torn==='festa')worked-=hr;
           else if(dateKey>=EFFECTIVE_DATE){
             worked+=base;
-            accExtra+=weightedOvertime(dateKey,r.entrada||s?.inici||'00:00',base,hr);
+            accExtra+=weightedOvertime(dateKey,r.entrada||s?.inici||'00:00',base,hr,!!(s&&typeof window.isNightShift==='function'&&window.isNightShift(s)));
           }else{
             const legacyHours=(r.torn==='mati'&&hr<=7.5)?8:hr;
             worked+=legacyHours;
